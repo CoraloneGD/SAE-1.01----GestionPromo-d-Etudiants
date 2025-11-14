@@ -164,12 +164,12 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
             }
             else {
                 // Cas (AJOURNE, DIPLOME) où le statut s'affiche sur la ligne Bilan
-                printf(" - \n");
+                printf(" -\n");
             }
         }
         else {
             // Semestre terminé normal
-            printf(" - \n");
+            printf(" -\n");
         }
 
 
@@ -228,7 +228,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
                 break;
             }
             else {
-                printf(" - \n");
+                printf(" -\n");
             }
         }
     }
