@@ -12,6 +12,9 @@
 #define MAX_CHAR 30
 #define NOTE_MOYENNE 10
 #define NOTE_MOY_AJOURNEMENT 8
+#define TROISEME_ANNEE_SEM_MIN 4
+#define SEM_DIPLOME 6
+#define DERNIERE_ANNEE 3
 
 typedef enum {
     EN_COURS,
@@ -19,16 +22,16 @@ typedef enum {
     DEFAILLANT,
     AJOURNE,
     DIPLOME,
-} StatutEtudiant; // Va servir à attribuer et/ou modifier le statut des étudiants
+} StatutEtudiant; // Va servir Ã  attribuer et/ou modifier le statut des Ã©tudiants
 
 typedef struct {
     char prenom[MAX_CHAR];
     char nom[MAX_CHAR];
-    float notes[NB_SEMESTRES][NB_UE]; // Une note par UE, 6 UE par semestres, 2 semestres par année
-    int compensation[NB_SEMESTRES][NB_UE]; // 0 = Normal, 1 = ADC (compensé par RCUE), 2 = ADS (compensé par Année N+1)
+    float notes[NB_SEMESTRES][NB_UE]; // Une note par UE, 6 UE par semestres, 2 semestres par annÃ©e
+    int compensation[NB_SEMESTRES][NB_UE]; // 0 = Normal, 1 = ADC (compensÃ© par RCUE), 2 = ADS (compensÃ© par AnnÃ©e N+1)
     int id;
     StatutEtudiant statut;
-    int semestreCourant; // Le semestre que l'étudiant est EN TRAIN de suivre (1 à 6)
+    int semestreCourant; // Le semestre que l'Ã©tudiant est EN TRAIN de suivre (1 Ã  6)
 } Etudiant; // La structure de l'etudiant
 
 // ----------------------------------------- LES FONCTIONS ----------------------------------------- //
@@ -39,7 +42,7 @@ int EXIT(char* commande) {
 }
 
 int INSCRIRE(Etudiant etudiants[], int* nbEtudiants, char* prenom, char* nom) {
-    // Vérifier si déjà inscrit
+    // VÃ©rifier si dÃ©jÃ  inscrit
     for (int i = 0; i < *nbEtudiants; i++) {
         if (strcmp(etudiants[i].prenom, prenom) == 0 && strcmp(etudiants[i].nom, nom) == 0) {
             printf("Nom incorrect\n");
@@ -47,7 +50,7 @@ int INSCRIRE(Etudiant etudiants[], int* nbEtudiants, char* prenom, char* nom) {
         }
     }
 
-    // Ajouter nouvel étudiant
+    // Ajouter nouvel Ã©tudiant
     Etudiant* e = &etudiants[*nbEtudiants];
     strncpy(e->prenom, prenom, MAX_CHAR - 1);
     e->prenom[MAX_CHAR - 1] = '\0';
@@ -58,7 +61,7 @@ int INSCRIRE(Etudiant etudiants[], int* nbEtudiants, char* prenom, char* nom) {
     e->statut = EN_COURS;
     e->semestreCourant = 1;
 
-    // Initialiser les notes à -1
+    // Initialiser les notes Ã  -1
     for (int s = 0; s < NB_SEMESTRES; s++)
         for (int u = 0; u < NB_UE; u++) {
             e->notes[s][u] = -1;
@@ -81,16 +84,16 @@ void NOTE(Etudiant etudiants[], int nbEtudiants, int id, int ue, float note) {
         return;
     }
 
-    if (note < 0.0f || note > 20.0f) {
-        printf("Note incorrecte\n");
+    Etudiant* e = &etudiants[id - 1];
+
+    // Si l'Ã©tudiant n'est plus dans la formation (ajournÃ©, demissionnaire etc.), On ne peut pas lui donner de note.
+    if (e->statut != EN_COURS) {
+        printf("Etudiant hors formation\n");
         return;
     }
 
-    Etudiant* e = &etudiants[id - 1];
-
-    // Si l'étudiant n'est plus dans la formation (ajourné, demissionnaire etc.), On ne peut pas lui donner de note.
-    if (e->statut != EN_COURS) {
-        printf("Etudiant hors formation\n");
+    if (note < 0.0f || note > 20.0f) {
+        printf("Note incorrecte\n");
         return;
     }
 
@@ -111,7 +114,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
     printf("%d %s %s\n", id, e->prenom, e->nom);
 
     // On affiche tous les semestres jusqu'au semestre courant
-    // Sauf si diplômé, on affiche tout (les 6 semestres)
+    // Sauf si diplÃ´mÃ©, on affiche tout (les 6 semestres)
     int semestresAffichage = (e->statut == DIPLOME) ? NB_SEMESTRES : e->semestreCourant;
 
     for (int s = 0; s < semestresAffichage; s++) {
@@ -141,7 +144,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
                 }
             }
 
-            if (u < NB_UE - 1) printf(" - "); // Il y'a 6 UE en tout, donc on termine l'affichage d'un semestre par un "-" comme demandé.
+            if (u < NB_UE - 1) printf(" - "); // Il y'a 6 UE en tout, donc on termine l'affichage d'un semestre par un "-" comme demandÃ©.
         }
 
         // Si c'est le dernier semestre (s+1 == e->semestreCourant)
@@ -160,13 +163,13 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
                 break;
             }
             else {
-                // Cas (AJOURNE, DIPLOME) où le statut s'affiche sur la ligne Bilan
-                printf("\n");
+                // Cas (AJOURNE, DIPLOME) oÃ¹ le statut s'affiche sur la ligne Bilan
+                printf(" - \n");
             }
         }
         else {
-            // Semestre terminé normal
-            printf("\n");
+            // Semestre terminÃ© normal
+            printf(" - \n");
         }
 
 
@@ -174,7 +177,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
         if ((s + 1) % 2 == 0) { // Si S2, S4, S6 (Semestre Pair)
             int annee = (s + 1) / 2;
 
-            // Vérifier si on a les notes des 2 semestres (S(s) et S(s-1))
+            // VÃ©rifier si on a les notes des 2 semestres (S(s) et S(s-1))
             int notes_presentes_bilan = notes_presentes_semestre; // Notes S(s)
             for (int u = 0; u < NB_UE; u++) {
                 if (e->notes[s - 1][u] == -1) { // Notes S(s-1)
@@ -183,7 +186,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
                 }
             }
 
-            // Si les notes manquent (ex: démission S1), on n'affiche pas le Bilan
+            // Si les notes manquent (ex: dÃ©mission S1), on n'affiche pas le Bilan
             if (!notes_presentes_bilan) {
                 continue;
             }
@@ -194,7 +197,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
                 float n2 = e->notes[s][u];
 
                 float moyenne = (n1 + n2) / 2.0f;
-                float mt = floorf(moyenne * 10.f) / 10.f; // Utilisation de floorf pour avoir une moyenne tronquée
+                float mt = floorf(moyenne * 10.f) / 10.f; // Utilisation de floorf pour avoir une moyenne tronquÃ©e
 
                 int statutADS = (e->compensation[s - 1][u] == 2 || e->compensation[s][u] == 2);
 
@@ -214,18 +217,18 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
             }
 
             // --- AFFICHAGE STATUT LIGNE BILAN ---
-            // Si l'étudiant a été ajourné à la fin de ce semestre
+            // Si l'Ã©tudiant a Ã©tÃ© ajournÃ© Ã  la fin de ce semestre
             if (e->statut == AJOURNE && e->semestreCourant == (s + 1)) {
                 printf(" - ajourne\n");
                 break; // On n'affiche pas les semestres futurs
             }
-            // Si l'étudiant est diplômé (forcément S6)
+            // Si l'Ã©tudiant est diplÃ´mÃ© (forcÃ©ment S6)
             else if (e->statut == DIPLOME && (s + 1) == NB_SEMESTRES) {
                 printf(" - diplome\n");
                 break;
             }
             else {
-                printf("\n");
+                printf(" - \n");
             }
         }
     }
@@ -233,7 +236,7 @@ void CURSUS(Etudiant* etudiants, int nbEtudiants, int id) {
 
 
 void ETUDIANTS(Etudiant etudiants[], int nbEtudiants) {
-    assert(nbEtudiants != 0); // Verifie si il y'a bien des étudiants inscrits dans la promo.
+    assert(nbEtudiants != 0); // Verifie si il y'a bien des Ã©tudiants inscrits dans la promo.
 
     for (int i = 0; i < nbEtudiants; i++) {
         const char* Statut;
@@ -263,7 +266,7 @@ void ETUDIANTS(Etudiant etudiants[], int nbEtudiants) {
             etudiants[i].prenom,
             etudiants[i].nom,
             etudiants[i].semestreCourant,
-            Statut); // Affiche: son ID, son nom et prénom, le semestre courant et son statut.
+            Statut); // Affiche: son ID, son nom et prÃ©nom, le semestre courant et son statut.
     }
 }
 
@@ -273,9 +276,9 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
         return;
     }
 
-    int semIndex = semestre - 1; // 0 à 5 pour le parcours du tableau
+    int semIndex = semestre - 1; // 0 Ã  5 pour le parcours du tableau
 
-    // Vérification des notes manquantes
+    // VÃ©rification des notes manquantes
     int notesManquantes = 0;
     for (int i = 0; i < nbEtudiants; i++) {
         if (etudiants[i].statut == EN_COURS && etudiants[i].semestreCourant - 1 == semIndex) {
@@ -295,16 +298,16 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
     }
 
 
-    int x = 0; // Compteur d'étudiants délibérés
+    int x = 0; // Compteur d'Ã©tudiants dÃ©libÃ©rÃ©s
 
     for (int i = 0; i < nbEtudiants; i++) {
         Etudiant* e = &etudiants[i];
 
-        // On ne délibère que les étudiants EN_COURS dans le bon semestre
+        // On ne dÃ©libÃ¨re que les Ã©tudiants EN_COURS dans le bon semestre
         if (e->statut != EN_COURS) continue;
-        if (e->semestreCourant - 1 != semIndex) continue; // fonction continue = Ignorer cet élément et passer au suivant
+        if (e->semestreCourant - 1 != semIndex) continue; // fonction continue = Ignorer cet Ã©lÃ©ment et passer au suivant
 
-        x++; // Cet étudiant sera délibéré
+        x++; // Cet Ã©tudiant sera dÃ©libÃ©rÃ©
 
         //  JURY SEMESTRE IMPAIR (S1, S3, S5)
         if (semestre % 2 == 1) {
@@ -314,7 +317,7 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
 
         //  JURY SEMESTRE PAIR (S2, S4, S6) -------------------------------- SPRINT 3 !!
 
-        // 1. Calcul ADC : Compensation dans la même année
+        // 1. Calcul ADC : Compensation dans la mÃªme annÃ©e
         for (int u = 0; u < NB_UE; u++) {
             float n1 = e->notes[semIndex - 1][u]; // S(N-1)
             float n2 = e->notes[semIndex][u];     // S(N)
@@ -328,7 +331,7 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
             }
         }
 
-        // 2. Calcul ADS : compensation remboursée par l'année suivante 
+        // 2. Calcul ADS : compensation remboursÃ©e par l'annÃ©e suivante 
         if (semestre >= 4) { // ADS possible seulement en B2 (S4) ou B3 (S6)
             int annee_prec_s1 = semIndex - 3; // ex: S4 (index 3) -> S1 (index 0)
             int annee_prec_s2 = semIndex - 2; // ex: S4 (index 3) -> S2 (index 1)
@@ -343,15 +346,15 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
                 float rc_cur = (n_cur_1 + n_cur_2) / 2.0f;
 
                 if (rc_cur >= NOTE_MOYENNE && rc_prev < NOTE_MOYENNE) {
-                    // L'UE S(N-1) est compensée (ADS)
+                    // L'UE S(N-1) est compensÃ©e (ADS)
                     if (n_prec_1 < NOTE_MOYENNE) e->compensation[annee_prec_s1][u] = 2;
-                    // L'UE S(N) est compensée (ADS)
+                    // L'UE S(N) est compensÃ©e (ADS)
                     if (n_prec_2 < NOTE_MOYENNE) e->compensation[annee_prec_s2][u] = 2;
                 }
             }
         }
 
-        // 3. Calcul Passage ou Ajournement (Règle RCUE)
+        // 3. Calcul Passage ou Ajournement (RÃ¨gle RCUE)
         int rcueOK = 0;
         int rcueBad = 0; // (AJB)
 
@@ -366,14 +369,14 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
                 rcueBad = 1;
         }
 
-        int passe = 0; // 0 = Ajourné/Diplômé, 1 = Passe
+        int passe = 0; // 0 = AjournÃ©/DiplÃ´mÃ©, 1 = Passe
 
-        if (rcueOK > (NB_UE / 2) && rcueBad == 0) { // Règle RCUE OK
+        if (rcueOK > (NB_UE / 2) && rcueBad == 0) { // RÃ¨gle RCUE OK
             passe = 1;
         }
 
-        // 4. Règles de passage spécifiques
-        if (semestre == 4 && passe) {
+        // 4. RÃ¨gles de passage spÃ©cifiques
+        if (semestre == TROISEME_ANNEE_SEM_MIN && passe) {
             int anneeValidee = 1;
             for (int u = 0; u < NB_UE; u++) {
                 // Verifie S1 (index 0)
@@ -381,10 +384,10 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
                 //Verifie S2 (index 1)
                 if (e->notes[1][u] < 10.0f && e->compensation[1][u] == 0) anneeValidee = 0;
             }
-            if (!anneeValidee) passe = 0; // Bloqué, ne passe pas en S5 (3eme année).
+            if (!anneeValidee) passe = 0; // BloquÃ©, ne passe pas en S5 (3eme annÃ©e).
         }
-        else if (semestre == 6) {
-            // DIPLOME : Toutes les UE des 3 années doivent être validées 
+        else if (semestre == SEM_DIPLOME) {
+            // DIPLOME : Toutes les UE des 3 annÃ©es doivent Ãªtre validÃ©es 
             int toutValidees = 1;
             for (int s = 0; s < NB_SEMESTRES; s++) {
                 for (int u = 0; u < NB_UE; u++) {
@@ -402,21 +405,21 @@ void JURY(Etudiant etudiants[], int nbEtudiants, int semestre) {
             else {
                 e->statut = AJOURNE;
             }
-            passe = 0; // Dans tous les cas (diplômé ou ajourné), la scolarité s'arrête
+            passe = 0; // Dans tous les cas (diplÃ´mÃ© ou ajournÃ©), la scolaritÃ© s'arrÃªte
         }
 
-        // 5. Appliquer la décision
+        // 5. Appliquer la dÃ©cision
         if (passe) {
             e->semestreCourant++;
         }
         else {
-            // Si on n'est pas déjà diplômé, on est ajourné
+            // Si on n'est pas dÃ©jÃ  diplÃ´mÃ©, on est ajournÃ©
             if (e->statut != DIPLOME) {
                 e->statut = AJOURNE;
             }
         }
     }
-    // P.S: JURY semestre pair était super dur à coder!! :(
+    // P.S: JURY semestre pair Ã©tait super dur Ã  coder!! :(
 
     printf("Semestre termine pour %d etudiant(s)\n", x);
 }
@@ -458,45 +461,45 @@ void DEFAILLANCE(Etudiant* etudiants, int nbEtudiants, int id) {
 
 
 void BILAN(Etudiant* etudiants, int nbEtudiants, int anneeNumero) {
-    if (anneeNumero < 1 || anneeNumero > 3) {
+    if (anneeNumero < 1 || anneeNumero > DERNIERE_ANNEE) {
         printf("Annee incorrecte\n");
         return;
     }
 
     int nbDemissions = 0, nbDefaillants = 0, nbEnCours = 0, nbAjournes = 0, nbPasse = 0;
 
-    int semMin = (anneeNumero - 1) * 2 + 1; // Année 1 -> Sem 1 etc.
-    int semMax = anneeNumero * 2;         // Année 1 -> Sem 2 etc.
+    int semMin = (anneeNumero - 1) * 2 + 1; // AnnÃ©e 1 -> Sem 1 etc.
+    int semMax = anneeNumero * 2;         // AnnÃ©e 1 -> Sem 2 etc.
 
     for (int i = 0; i < nbEtudiants; i++) {
         Etudiant* e = &etudiants[i];
         int semCourant = e->semestreCourant;
 
-        // 1. L'étudiant n'a jamais atteint cette année
+        // 1. L'Ã©tudiant n'a jamais atteint cette annÃ©e
         if (semCourant < semMin) {
             continue;
         }
 
-        // 2. L'étudiant est EN COURS dans cette année
+        // 2. L'Ã©tudiant est EN COURS dans cette annÃ©e
         if (e->statut == EN_COURS && (semCourant == semMin || semCourant == semMax)) {
             nbEnCours++;
         }
-        // 3. L'étudiant a DEMISSIONNE ou ETE DEFAILLANT dans cette année
+        // 3. L'Ã©tudiant a DEMISSIONNE ou ETE DEFAILLANT dans cette annÃ©e
         else if ((e->statut == DEMISSION_S || e->statut == DEFAILLANT) && (semCourant == semMin || semCourant == semMax)) {
             if (e->statut == DEMISSION_S) nbDemissions++;
             else nbDefaillants++;
         }
-        // 4. L'étudiant a été AJOURNE à la fin de cette année
+        // 4. L'Ã©tudiant a Ã©tÃ© AJOURNE Ã  la fin de cette annÃ©e
         else if (e->statut == AJOURNE && semCourant == semMax) {
             nbAjournes++;
         }
-        // 5. L'étudiant est PASSE (est dans une année >)
+        // 5. L'Ã©tudiant est PASSE (est dans une annÃ©e >)
         else if (semCourant > semMax) {
             nbPasse++;
         }
-        // 6. L'étudiant est DIPLOME (compte comme "passe" pour B1, B2, B3)
+        // 6. L'Ã©tudiant est DIPLOME (compte comme "passe" pour B1, B2, B3)
         else if (e->statut == DIPLOME) {
-            // Si DIPLOME, il a forcément "passé" B1, B2, et B3
+            // Si DIPLOME, il a forcÃ©ment "passÃ©" B1, B2, et B3
             nbPasse++;
         }
     }
